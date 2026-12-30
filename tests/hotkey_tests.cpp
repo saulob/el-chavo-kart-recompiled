@@ -143,6 +143,17 @@ void TestLauncherSettingIsTheStartingState() {
   Check(!Contains(counter, "SaveNow") && !Contains(counter, "settings_"), "F2 never rewrites settings.toml");
 }
 
+void TestAudioCallbackPacingOff() {
+  // Patch 0021's pacing sleeps inside the one audio worker thread between callbacks. The game registers two audio
+  // clients and the sleep starves the second one: 46% of the speaker monitor samples came out digital zero with the
+  // pacing on, 0% with it off. The shipped config carries the switch.
+  const std::string config = Source("../config/el_chavo_kart.toml");
+  Check(Contains(config, "audio_callback_pacing = false"), "the shipped config turns audio callback pacing off");
+  Check(!Contains(config, "audio_callback_pacing = true"), "and nothing turns it back on");
+  const std::string patch = Source("../patches/rexglue-sdk/0021-audio-callback-pacing.patch");
+  Check(Contains(patch, "REXCVAR_DEFINE_BOOL(audio_callback_pacing"), "the cvar belongs to runtime patch 0021");
+}
+
 }  // namespace
 
 int main() {
@@ -153,5 +164,6 @@ int main() {
   TestCornerSlots();
   TestKeysAreReservedFromGameplay();
   TestLauncherSettingIsTheStartingState();
+  TestAudioCallbackPacingOff();
   return online_test::Finish();
 }

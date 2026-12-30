@@ -33,7 +33,7 @@ separate fingerprints, so a `.linux` patch never makes the Windows runtime stale
 | 0018 vfs-overwrite-in-place | Marvel Ultimate Alliance 0064 (upstream backport) | Save rewrites truncate in place |
 | 0019 xma-context-stall-guards | Marvel Ultimate Alliance 0066 (Unowa001/crackdown-recomp) | Voices no longer stall after a hitch |
 | 0020 excluded-audio-channels | Marvel Ultimate Alliance 0069 | Excluded channels do not spread NaN |
-| 0021 audio-callback-pacing | Marvel Ultimate Alliance 0102 (Crackdown 0051) | Spaced audio callbacks |
+| 0021 audio-callback-pacing | Marvel Ultimate Alliance 0102 (Crackdown 0051) | Spaced audio callbacks (off by default here: see below) |
 | 0022 audio-thread-priority | Marvel Ultimate Alliance 0115 | Audio and XMA threads not starved |
 | 0023 object-lookup-already-locked | Marvel Ultimate Alliance 0116 | Object lookup without re-locking |
 | 0024 xam-zero-size-profile-settings | Marvel Ultimate Alliance 0142 | Empty profile setting writes |
@@ -54,6 +54,18 @@ separate fingerprints, so a `.linux` patch never makes the Windows runtime stale
 The console bind (Backtick, the key that types an apostrophe on ABNT2 keyboards) is not patched out: the app removes it
 with `UnregisterBind` in `OnCreateDialogs`, together with the two binds above, so Debug builds on the stock DLLs lose
 them too.
+
+## Audio callback pacing on this title
+
+0021 stays in the series, but `config/el_chavo_kart.toml` sets `audio_callback_pacing = false` for the shipped program.
+The game registers two audio clients (the second one only ever submits silence) and the pacing sleeps inside the single
+audio worker thread between callbacks. With two clients that sleep takes the time the second one needs: the paced worker
+tops out around 280 callbacks/s against the 375/s two clients consume, and the music client gets roughly half its frames.
+Measured on Linux by recording the default sink's monitor while the main menu played: 46% of the samples were digital
+zero (in bursts of one to two 256-sample frames every 1024-sample device period) with the pacing on, and 0% with
+`audio_callback_pacing = false`; the same run with the pacing off has 98% of the music client's frames non-silent. The
+cvar is the switch the patch itself defines, so turning it off needs no runtime change. `tools/test.sh` and
+`tools/test.ps1` do not open an audio device, so this was checked by hand, not by the gate.
 
 Not carried: Marvel Ultimate Alliance 0137 (XMA stream packet continuity). It depends on that project's audio
 diagnostics patch, and is the first candidate to evaluate if the log shows FFmpeg XMA errors such as "would have to skip

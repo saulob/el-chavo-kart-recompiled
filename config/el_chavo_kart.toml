@@ -22,6 +22,12 @@ d3d12_allow_variable_refresh_rate_and_tearing = false
 # A deeper host audio queue, as in Marvel Ultimate Alliance and Geometry Wars 2, against underruns while streaming.
 audio_maxqframes = 16
 
+# Patch 0021's callback pacing sleeps inside the single audio worker thread. The game registers two audio
+# clients (one of them only ever submits silence) and the sleep takes the time the second client needs:
+# measured here, the paced worker caps at ~280 callbacks/s against 375 needed, and 46% of the speaker
+# monitor samples came out as digital zero; with pacing off the same run is clean.
+audio_callback_pacing = false
+
 # Kart keyboard layout; the launcher's Controls page edits these.
 keybind_right_trigger = "W"
 keybind_left_trigger = "S"
